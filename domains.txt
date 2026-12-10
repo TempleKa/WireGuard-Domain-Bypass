@@ -1,0 +1,2 @@
+# WireGuard Domain Bypass
+# One domain or public IPv4 per line. Subdomains must be listed separately.

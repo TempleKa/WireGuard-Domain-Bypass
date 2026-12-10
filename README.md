@@ -161,8 +161,8 @@ I've tested the app on my Windows 11 PC, including startup, automatic updates, n
 
 Click **Uninstall** in the app and choose one of the two options:
 
-- **Exit and uninstall:** removes the app, its scheduled tasks and routes, but keeps your list and settings for later. Bypass and startup are switched off.
-- **Exit and uninstall (purge):** also permanently removes saved settings, lists and logs. Export anything you want to keep first.
+- **Exit and uninstall:** removes the app, its scheduled tasks and routes, but keeps your route lists and settings for later. Bypass and startup are switched off.
+- **Exit and uninstall (purge):** also permanently removes saved settings, route lists and logs. Use the Export button to save your list of excluded domains and IPv4 addresses before uninstalling.
 
 Neither option uninstalls WireGuard itself.
 

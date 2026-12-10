@@ -48,7 +48,42 @@ Together, these two ranges still cover all IPv4 addresses. They allow Windows to
 
 Make sure **Block untunneled traffic (kill-switch)** is disabled. Save your changes and reconnect the tunnel.
 
-If your VPN also carries IPv6 traffic, an existing `::/0` entry can trigger the same blocking behavior. On a VPN that supports full IPv6 routing, the equivalent split is `::/1, 8000::/1`. Keep any other required entries in your configuration. Do not add IPv6 routes to a VPN that does not support them. See the [WireGuard networking documentation](https://git.zx2c4.com/wireguard-windows/tree/docs/netquirk.md?h=v1.1.1) for details.
+If your VPN also carries IPv6 traffic, an existing `::/0` entry can activate the kill switch and block the bypass routes created by this app. For the app to work correctly, replace `::/0` with `::/1, 8000::/1`.
+
+**Example for an IPv4 and IPv6 VPN:**
+
+Before:
+
+```ini
+AllowedIPs = 0.0.0.0/0, ::/0
+```
+
+After:
+
+```ini
+AllowedIPs = 0.0.0.0/1, 128.0.0.0/1, ::/1, 8000::/1
+```
+
+**Example for an IPv4-only VPN:**
+
+Before:
+
+```ini
+AllowedIPs = 0.0.0.0/0
+```
+
+After:
+
+```ini
+AllowedIPs = 0.0.0.0/1, 128.0.0.0/1
+```
+
+Do not add IPv6 entries if your VPN does not support IPv6.
+Keep any other required entries in your configuration.
+
+Make sure **Block untunneled traffic (kill-switch)** is disabled.
+
+See the [WireGuard networking documentation](https://git.zx2c4.com/wireguard-windows/tree/docs/netquirk.md) for more details.
 
 > [!WARNING]
 > With the kill switch disabled, your internet traffic may use your normal connection if the VPN disconnects. This app is designed to let selected traffic bypass the VPN, not to prevent leaks. Don't use it if you need all traffic to be blocked whenever the VPN is down.

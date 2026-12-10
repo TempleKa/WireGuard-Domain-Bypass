@@ -46,8 +46,6 @@ AllowedIPs = 0.0.0.0/1, 128.0.0.0/1
 
 Together, these two ranges still cover all IPv4 addresses. They allow Windows to use the more specific routes created by this app.
 
-Make sure **Block untunneled traffic (kill-switch)** is disabled. Save your changes and reconnect the tunnel.
-
 If your VPN also carries IPv6 traffic, an existing `::/0` entry can activate the kill switch and block the bypass routes created by this app. For the app to work correctly, replace `::/0` with `::/1, 8000::/1`.
 
 **Example for an IPv4 and IPv6 VPN:**
@@ -81,7 +79,7 @@ AllowedIPs = 0.0.0.0/1, 128.0.0.0/1
 Do not add IPv6 entries if your VPN does not support IPv6.
 Keep any other required entries in your configuration.
 
-Make sure **Block untunneled traffic (kill-switch)** is disabled.
+Make sure **Block untunneled traffic (kill-switch)** is disabled. Save your changes and reconnect the tunnel.
 
 See the [WireGuard networking documentation](https://git.zx2c4.com/wireguard-windows/tree/docs/netquirk.md) for more details.
 

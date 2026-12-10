@@ -5,6 +5,8 @@ bin/
 obj/
 .vs/
 *.user
+Output/
+
 # Runtime data / private lists (keep the shipped defaults tracked)
 state.json
 status.json
@@ -12,5 +14,7 @@ activity.log*
 *.lock
 *.tmp
 *-backup.txt
-# Release archives
+
+# Release files
 *.zip
+SHA256SUMS.txt

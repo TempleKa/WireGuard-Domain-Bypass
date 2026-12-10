@@ -9,6 +9,7 @@
 - Retain v0.3.8 installer hardening and routing behavior. Completed the 11-item manual Windows 11 settings and automation checklist; no regressions reported.
 
 - Include authentic screenshots and public release documentation.
+- Ship the prebuilt unsigned GUI in the release ZIP; setup uses it by default and falls back to a local GUI build when the executable is absent. The GUI and routing code are unchanged.
 
 ## 0.3.8 - Installer security release candidate (internal)
 

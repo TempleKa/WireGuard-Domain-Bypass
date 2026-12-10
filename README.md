@@ -6,7 +6,7 @@ The app resolves hostnames to IPv4 addresses and maintains temporary Windows hos
 
 ![WireGuard Domain Bypass v0.3.9 main window with domain and IPv4 exclusions](screenshots/main-window.png)
 
-**Current release: v0.3.9.** Download the installation ZIP from the repository’s Releases section. The GUI is compiled locally by the included installer; no prebuilt executable is distributed.
+**Current release: v0.3.9.** Download the installation ZIP from the repository’s Releases section. The release ZIP includes the prebuilt GUI and all required scripts. No local GUI build is needed for normal installation.
 
 ## Features
 
@@ -24,7 +24,7 @@ The app resolves hostnames to IPv4 addresses and maintains temporary Windows hos
 
 - Windows 10/11 desktop (Windows 11 tested; Windows 10 compatibility has not been independently verified).
 - Official WireGuard for Windows, one compatible active tunnel.
-- Administrator access, Windows PowerShell 5.1 or PowerShell 7, and the .NET Framework 4.x C# compiler included with compatible Windows installations.
+- Administrator access, Windows PowerShell 5.1 or PowerShell 7, and .NET Framework 4.x. The .NET Framework C# compiler is needed only if building the GUI from source.
 - A physical Ethernet or Wi-Fi adapter with an IPv4 default gateway.
 
 **Required WireGuard configuration:** IPv4 `AllowedIPs` must include both `0.0.0.0/1` and `128.0.0.0/1` instead of `0.0.0.0/0`. WireGuard's block-untunneled-traffic option must be disabled. Any IPv6 `/0` entry may also trigger the client's restrictive firewall behavior; if you intend to route all IPv6 traffic through the tunnel without that behavior, use `::/1` and `8000::/1` instead, provided the VPN supports IPv6. See the [official WireGuard for Windows networking documentation](https://git.zx2c4.com/wireguard-windows/tree/docs/netquirk.md?h=v1.1.1).
@@ -41,7 +41,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Install.ps1"
 
 You can use `pwsh` instead of `powershell.exe` if PowerShell 7 is installed. The installed GUI and tasks prefer the standard `%ProgramFiles%\PowerShell\7\pwsh.exe` location; otherwise they use Windows PowerShell 5.1. A Microsoft Store installation of PowerShell 7 does not necessarily mean the backend uses PowerShell 7. The execution policy override applies only to that invocation. Review the included scripts before running them with administrator rights.
 
-The installer builds the unsigned GUI locally from `Main.cs`, installs it under Program Files, creates a Start Menu shortcut, and opens it. No Visual Studio, external packages, or network downloads are required. No precompiled executable is included. Upgrades preserve existing domain lists, settings and logs; no prior uninstall is needed. Fresh installations start with an empty list, bypass enabled, startup and tray startup disabled, automatic refresh enabled, and a one-minute interval. Install only from a trusted local directory; do not install from an untrusted or shared writable directory.
+The installer uses the unsigned prebuilt `WireGuardDomainBypass.exe` included in the release ZIP, installs it with the required scripts under Program Files, creates a Start Menu shortcut, and opens it. No Visual Studio, external packages, or network downloads are required. If the executable is absent (for example, in a source checkout), setup automatically builds the GUI locally from `Main.cs` using `Build.ps1`. You can also run `Build.ps1` yourself to build from source. Setup checks the GUI file version before installing it; this is not a digital signature or authenticity check. The installer still uses PowerShell to perform its existing security checks. The EXE is not a standalone portable application. Upgrades preserve existing domain lists, settings and logs; no prior uninstall is needed. Fresh installations start with an empty list, bypass enabled, startup and tray startup disabled, automatic refresh enabled, and a one-minute interval. Install only from a trusted local directory; do not install from an untrusted or shared writable directory.
 
 ### Installer security and upgrade behavior
 
@@ -147,6 +147,8 @@ Earlier versions also exercised Ethernet/Wi-Fi and hotspot gateway migration, IP
 v0.3.8 passed all 11 planned manual Windows 11 scenarios, including clean installation, upgrades with both tasks enabled, retained data and restrictive ACLs, startup, refusal without elevation or with the GUI open, rejection of an unexpected file and an untrusted pre-existing directory, normal uninstall/reinstall and purge. Reparse-point and hard-link rejection have not been independently exercised.
 
 v0.3.9 completed the 11-item manual Windows 11 settings and automation checklist on December 10, 2026, with no regressions reported. Checks covered upgrade, startup and tray settings, automatic refresh and interval changes, both GUI and scheduled refresh, bypass toggling, status messages, and automatic tray launch after reboot. The user reported noticeably faster settings changes; individual timing measurements were not collected. The expected Last refresh behavior for the grouped automatic-refresh/interval test was inferred from the successful test exchange rather than separately logged for every action.
+
+The public release includes the locally compiled v0.3.9 GUI binary supplied by the tester. The installer now prefers that binary instead of rebuilding it; the GUI and routing code are unchanged.
 
 Across v0.3.7–v0.3.9, 40 checklist items were completed on the same Windows 11 system. This is a cumulative manual test record, not 40 independent tests of the final build. No independent security audit or automated end-to-end Windows test suite has been performed.
 

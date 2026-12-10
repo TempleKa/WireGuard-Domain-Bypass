@@ -154,10 +154,24 @@ try {
         if (Get-ExistingDirectory $dir) { Assert-Directory $dir }
     }
     if (Get-Process -Name 'WireGuardDomainBypass' -ErrorAction SilentlyContinue) { throw 'Close the GUI (including its tray icon using Exit), then retry.' }
-    $stage = 'Build'
-    Write-Host '[1/6] Building GUI...'
+    $stage = 'Prepare GUI'
+    Write-Host '[1/6] Preparing GUI...'
     Initialize-FileCheck
-    & (Join-Path $PSScriptRoot 'Build.ps1')
+    $guiPath = Join-Path $PSScriptRoot 'WireGuardDomainBypass.exe'
+    if (Test-Path -LiteralPath $guiPath) {
+        $gui = Get-Item -LiteralPath $guiPath -Force
+        if ($gui.PSIsContainer -or ($gui.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Expected an ordinary executable file: $guiPath"
+        }
+        Write-Host "Using prebuilt GUI: $guiPath"
+    } else {
+        Write-Host 'Prebuilt GUI not found. Building from source...'
+        & (Join-Path $PSScriptRoot 'Build.ps1')
+    }
+    $guiVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($guiPath).FileVersion
+    if ($guiVersion -ne '0.3.9.0') {
+        throw "Unexpected GUI file version ($guiVersion): $guiPath. Expected 0.3.9.0. Use the matching release archive or rebuild from its source."
+    }
     $stage = 'Secure directories'
     Write-Host '[2/6] Securing application directories...'
     foreach ($dir in @($installDir,$stateDir)) { Initialize-SecureDirectory $dir }

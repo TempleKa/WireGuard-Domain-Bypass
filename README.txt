@@ -8,9 +8,12 @@ Extract the entire archive. Exit the installed GUI (including the tray) if runni
 administrator PowerShell in the extracted directory:
   pwsh -NoProfile -ExecutionPolicy Bypass -File ".\Install.ps1"
 If pwsh is not installed, use powershell.exe instead.
-The script compiles the GUI locally using Windows' .NET Framework csc.exe,
-installs to Program Files, creates a Start Menu shortcut and opens the GUI.
-No precompiled EXE is included; the locally compiled executable is unsigned.
+The release ZIP includes the unsigned prebuilt WireGuardDomainBypass.exe.
+Setup installs it with the scripts to Program Files, creates a Start Menu
+shortcut and opens the GUI. If the EXE is missing, setup builds it locally
+using Build.ps1 and Windows' .NET Framework csc.exe. Build.ps1 can also be
+run manually. Setup checks the GUI file version; this is not an authenticity
+check. The EXE alone is not a portable application.
 Existing v0.3.x domains and settings are migrated from Program Files to the
 application's ProgramData directory. Existing data there takes precedence.
 Route ownership state and logs are preserved. No uninstall is required.

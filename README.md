@@ -125,14 +125,20 @@ Import a TXT file with one domain or IPv4 address per line. **Merge** adds entri
 
 | Option | What it does |
 | --- | --- |
-| Enable domain bypass | Turns bypass on or off. Turning it off removes the app's managed routes. |
-| Start at Windows startup | Lets Windows refresh routes even when the app window is closed. |
-| Launch minimized to tray at startup | Also opens the app in the system tray when you sign in. |
-| Automatic route refresh | Updates routes at the selected interval. |
+| Enable domain bypass | Turns domain bypass on or off. Turning it off removes all managed routes without deleting your list of domains and IPv4 addresses. |
+| Start at Windows startup | Uses Windows Task Scheduler to refresh routes at Windows startup and, if automatic route refresh is enabled, at the selected interval, even when the app is closed. |
+| Launch minimized to tray at startup | Available when **Start at Windows startup** is enabled. Launches the app in the system tray when you sign in to Windows. |
+| Automatic route refresh | Automatically refreshes routes at the selected interval (1, 5 or 10 minutes). |
 
-With startup disabled, automatic updates only run while the app is open or in the tray. With startup enabled but automatic updates disabled, the app attempts one refresh at Windows startup. You can always refresh manually when bypass is enabled.
+With **Start at Windows startup** disabled, automatic route refresh only runs while the app is open or minimized to the system tray.
 
-Click **To Tray** to hide the window. Click the tray icon once to reopen it, or right-click it and select **Exit** to close the app. Closing the window does not remove existing bypass routes or stop configured background updates.
+With **Start at Windows startup** enabled but **Automatic route refresh** disabled, the app attempts one route refresh at Windows startup.
+
+You can also refresh routes manually at any time using the **Refresh routes** button, as long as domain bypass is enabled.
+
+Click **To Tray** to minimize the app to the system tray. Click the tray icon once to reopen the app, or right-click it and select **Open** or **Exit**.
+
+Closing the app does not remove existing managed routes. If **Start at Windows startup** and **Automatic route refresh** are both enabled, routes will continue to be refreshed in the background even when the app is closed.
 
 | Green | Red |
 | :---: | :---: |

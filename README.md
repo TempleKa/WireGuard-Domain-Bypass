@@ -4,9 +4,9 @@ Ever had a website that wouldn't open while connected to your WireGuard VPN? Thi
 
 It's a simple way to set up split tunneling by domain or IPv4 address. You choose what goes outside the VPN, and everything else continues to follow your normal WireGuard configuration.
 
-[**Download WireGuard Domain Bypass v0.3.9**](https://github.com/TempleKa/WireGuard-Domain-Bypass/releases/latest)
+[**Download WireGuard Domain Bypass v0.4.0**](https://github.com/TempleKa/WireGuard-Domain-Bypass/releases/latest)
 
-The release ZIP includes the executable and all the files needed to install the app. **No compilation required.**
+Download and run the installer. **No manual PowerShell commands or compilation required.**
 
 ## About this project
 
@@ -21,15 +21,15 @@ The idea came from a problem I had with my own VPN. Some websites were either bl
 - Add websites, URLs or individual public IPv4 addresses to your bypass list.
 - Import and export your list as a text file.
 - Automatically detect your WireGuard tunnel and network gateway.
-- Update routes automatically every 1, 5 or 10 minutes.
-- Run in the background or start minimized to the system tray when Windows starts.
+- Refresh routes automatically every 1, 5 or 10 minutes.
+- Refresh routes in the background and optionally launch minimized to the system tray when you sign in.
 - View managed routes and activity logs.
 - Turn bypass on or off without losing your list.
-- Uninstall with or without keeping your settings.
+- Install and uninstall through Windows, with an option to keep your saved data.
 
 ## Requirements
 
-- Windows 10 or 11 (.NET Framework 4.x). Tested on Windows 11; Windows 10 has not been tested separately.
+- 64-bit Windows 10 or 11 on an x64 PC (.NET Framework 4.x). Tested on Windows 11; Windows 10 has not been tested separately.
 - The official WireGuard for Windows client, with one active compatible tunnel.
 - Administrator rights and PowerShell (already included in Windows).
 - A normal network connection with an IPv4 gateway, such as Ethernet or Wi-Fi.
@@ -90,18 +90,15 @@ The app does not change your WireGuard configuration for you.
 
 ## Installation
 
-1. Download `WireGuard-Domain-Bypass-v0.3.9.zip` from [Releases](https://github.com/TempleKa/WireGuard-Domain-Bypass/releases/latest), not the automatically generated Source code ZIP.
-2. Extract the entire archive to a trusted local folder.
-3. Open PowerShell as Administrator and navigate to that folder. You can use `cd "C:\path\to\extracted-folder"`, replacing the path with your own.
-4. Run:
+1. Download `WireGuard-Domain-Bypass-Setup-v0.4.0.exe` from [Releases](https://github.com/TempleKa/WireGuard-Domain-Bypass/releases/latest).
+2. Run the installer and follow the instructions.
+3. Launch WireGuard Domain Bypass from the Start Menu, or use the optional desktop shortcut.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Install.ps1"
-```
+Administrator privileges are required. No manual PowerShell commands or compilation are needed. The installer is unsigned, so only run it if you trust its source.
 
-The installer copies the app and its scripts to Program Files, creates a Start Menu shortcut and opens the app. You don't need Visual Studio or any extra packages. The included executable is unsigned; only run software you trust. The PowerShell command changes the execution policy for this run only.
+To upgrade an existing installation, close the app completely (including the system tray) and run the new installer. Your list, settings and logs are kept. You can also upgrade directly from v0.3.9 without uninstalling it first.
 
-To update an existing installation, close the app completely (including the tray) and follow the same steps. Your list and settings are kept. If setup reports a security error, check the reported file or folder rather than bypassing the check.
+If setup reports a security error, check the reported file or folder rather than bypassing the check.
 
 ## How to use
 
@@ -109,7 +106,7 @@ Connect your WireGuard tunnel, open WireGuard Domain Bypass and add a website yo
 
 The app looks up the site's IPv4 addresses and tells Windows to send traffic to those addresses through your normal connection instead of the VPN. You can also enter a public IPv4 address directly.
 
-**Refresh routes** updates the list of addresses immediately. **View routes** shows the routes recorded by the app. **Open logs** shows what was added, removed or could not be resolved. **Clear routes** turns bypass off and removes its routes without deleting your list.
+**Refresh routes** refreshes the resolved IPv4 addresses and managed routes immediately. **View routes** shows the routes recorded by the app. **Open logs** shows what was added, removed or could not be resolved. **Clear routes** turns bypass off and removes its routes without deleting your list.
 
 ![Managed routes](screenshots/managed-routes.png)
 
@@ -121,7 +118,7 @@ Import a TXT file with one domain or IPv4 address per line. **Merge** adds entri
 
 ![Import options](screenshots/import-menu.png)
 
-### Startup and automatic updates
+### Startup and automatic route refresh
 
 | Option | What it does |
 | --- | --- |
@@ -152,25 +149,50 @@ The tray icon shows the result of the last refresh, not a live VPN connection te
 - The app works with IPv4 only. It does not change how IPv6 or DNS traffic is handled.
 - Websites sometimes share IP addresses. If two websites use the same IP, both may bypass the VPN even if you only added one of them.
 - Add each required subdomain separately. Wildcards are not supported.
-- Websites may change IP addresses or use different addresses in your browser. Automatic updates help, but a website may still need additional entries or fail to load. If a DNS lookup fails, the app may keep the last known addresses.
+- Websites may change IP addresses or use different addresses in your browser. Automatic route refresh helps, but a website may still need additional entries or fail to load. If a DNS lookup fails, the app may keep the last known addresses.
 - Connection changes and route status are picked up during refreshes, not instantly. The app is designed for one WireGuard tunnel at a time.
 
-I've tested the app on my Windows 11 PC, including startup, automatic updates, network changes, installation and removal. Other systems may behave differently. Sleep/resume and some installer security edge cases have not been tested, and the project has not undergone an independent security audit.
+I've tested the app on my Windows 11 PC, including startup, automatic route refresh, network changes, installation and removal. Other systems may behave differently. Sleep/resume and some installer security edge cases have not been tested, and the project has not undergone an independent security audit.
 
 ## Uninstall
 
-Click **Uninstall** in the app and choose one of the two options:
+Open **Windows Settings > Apps > Installed apps**, find **WireGuard Domain Bypass** and select **Uninstall**. If the app is running, close it completely, including the system tray, when prompted.
 
-- **Exit and uninstall:** removes the app, its scheduled tasks and routes, but keeps your route lists and settings for later. Bypass and startup are switched off.
-- **Exit and uninstall (purge):** also permanently removes saved settings, route lists and logs. Use the Export button to save your list of excluded domains and IPv4 addresses before uninstalling.
+You will be asked whether you want to delete your saved domains, settings and logs as well:
 
-Neither option uninstalls WireGuard itself.
+- **Yes:** permanently removes the app and all its saved data.
+- **No:** removes the app, scheduled tasks and managed routes, but keeps your list, settings and logs for a future installation. Domain bypass and both startup options are switched off.
+- **Cancel:** stops uninstalling.
+
+Use the **Export** button to save your list of excluded domains and IPv4 addresses before uninstalling if you plan to delete your saved data.
+
+Uninstalling does not remove or reconfigure WireGuard.
+
+## Building from source
+
+If you prefer to build the app yourself, clone this repository or download the source code as a ZIP and extract it. You will need the Windows .NET Framework 4.x C# compiler (included with .NET Framework) and [Inno Setup 7.1 or later](https://jrsoftware.org/inno-setup/downloads) to build the installer. Check Inno Setup's licensing terms if using it commercially.
+
+Open PowerShell in the source folder and run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Build-Setup.ps1"
+```
+
+This builds the app and creates the installer in the `Output` folder. Run that installer to install the app. You do not need administrator rights to build it, Visual Studio or any additional packages.
+
+To compile only the GUI, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Build.ps1"
+```
+
+The GUI executable on its own is not a portable version of the app. The PowerShell scripts are part of the installer and route management system.
+
+See [CHANGELOG.md](CHANGELOG.md) for the development history.
 
 ## Feedback and license
 
 If you run into a problem or have a suggestion, feel free to [open an issue](https://github.com/TempleKa/WireGuard-Domain-Bypass/issues). Please remove private network details before sharing logs.
-
-For anyone interested in the source code, `Build.ps1` compiles the GUI using the Windows .NET Framework C# compiler. The installer also builds it automatically if the executable is missing. See [CHANGELOG.md](CHANGELOG.md) for the development history.
 
 [MIT License](LICENSE) - Copyright (c) 2026 TempleKa.
 

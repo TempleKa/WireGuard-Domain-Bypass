@@ -1,21 +1,19 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param([switch]$Purge, [ValidateRange(1,2147483647)][int]$WaitForGuiProcessId)
+param([switch]$Purge, [switch]$FromSetup)
 $ErrorActionPreference = 'Stop'
+
+# Use native Windows PowerShell modules, not inherited PowerShell 7 paths.
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules')
+}
+if (-not $FromSetup) {
+    throw 'Uninstall WireGuard Domain Bypass from Windows Installed Apps.'
+}
 $taskName = 'WireGuard-Domain-Bypass'
 $installDir = Join-Path $env:ProgramFiles $taskName
 $stateDir = Join-Path $env:ProgramData $taskName
-# GUI-launched removal must wait until the executable and tray process release their handles.
-if ($PSBoundParameters.ContainsKey('WaitForGuiProcessId')) {
-    $gui = Get-Process -Id $WaitForGuiProcessId -ErrorAction SilentlyContinue
-    if ($gui) {
-        try {
-            if ($gui.ProcessName -ne 'WireGuardDomainBypass') { throw 'Unexpected GUI process. Close the application and retry.' }
-            if (-not $gui.WaitForExit(30000)) { throw 'The GUI did not exit. Close it and retry uninstalling.' }
-        } finally { $gui.Dispose() }
-    }
-}
 if (Get-Process -Name 'WireGuardDomainBypass' -ErrorAction SilentlyContinue) { throw 'Close the GUI before uninstalling.' }
 # Only operate on the two known application directories; never follow links.
 foreach ($dir in @($installDir,$stateDir)) {
@@ -31,7 +29,7 @@ $installed = Test-Path -LiteralPath $installDir
 $runner = Join-Path $installDir 'Run-Scheduled.ps1'
 $settingsPath = Join-Path $stateDir 'settings.json'
 if ($installed -and (-not (Test-Path -LiteralPath $runner) -or -not (Test-Path -LiteralPath $settingsPath))) {
-    throw 'Installed backend or migrated settings missing. Install v0.3.9 before uninstalling.'
+    throw 'Installed backend or migrated settings missing. Install v0.4.0 before uninstalling.'
 }
 # Refuse to remove unexpected files from Program Files (e.g. user backups).
 if ($installed) {

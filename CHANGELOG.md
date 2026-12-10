@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- Added a Windows installer using Inno Setup. No manual PowerShell commands are needed.
+- Added Windows Installed Apps integration and an optional desktop shortcut.
+- Moved uninstall from the GUI to Windows, with a choice to keep or delete saved data.
+- Added `Build-Setup.ps1` to build the GUI and installer from source.
+- Fixed installation when launched from PowerShell 7.
+- Preserved existing settings and lists when upgrading from v0.3.9.
+- Kept the existing route management and startup behavior.
+- Simplified installation and uninstall instructions.
+
 ## 0.3.9 - 2026-12-10 - First public release
 
 - Separate task configuration from route refresh; startup, tray startup, interval changes and disabling periodic refresh do not trigger immediate route updates.

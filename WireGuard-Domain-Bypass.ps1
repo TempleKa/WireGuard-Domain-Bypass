@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$version = '0.3.9'
+$version = '0.4.0'
 $metric = 1
 $stateDir = Join-Path $env:ProgramData 'WireGuard-Domain-Bypass'
 $installDir = Join-Path $env:ProgramFiles 'WireGuard-Domain-Bypass'

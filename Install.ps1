@@ -1,12 +1,21 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param()
+param([switch]$FromSetup)
 $ErrorActionPreference = 'Stop'
+
+# Use native Windows PowerShell modules, not inherited PowerShell 7 paths.
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules')
+}
+if (-not $FromSetup) {
+    throw 'Run the Inno Setup installer instead of Install.ps1 directly.'
+}
 $taskName = 'WireGuard-Domain-Bypass'
 $taskNames = @($taskName, "$taskName-Tray")
 $installDir = Join-Path $env:ProgramFiles $taskName
 $stateDir = Join-Path $env:ProgramData $taskName
+$setupDir = Join-Path $env:ProgramFiles "$taskName-Setup"
 $trusted = @('S-1-5-18','S-1-5-32-544')
 $admins = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
 $sidType = [System.Security.Principal.SecurityIdentifier]
@@ -146,8 +155,8 @@ function Get-AppTasks {
     Get-ScheduledTask | Where-Object { $_.TaskPath -eq '\' -and $_.TaskName -in $taskNames }
 }
 try {
-    Write-Host 'WireGuard Domain Bypass v0.3.9 - setup'
-    foreach ($dir in @($installDir,$stateDir)) {
+    Write-Host 'WireGuard Domain Bypass v0.4.0 - setup'
+    foreach ($dir in @($installDir,$stateDir,$setupDir)) {
         if ($PSScriptRoot -eq $dir -or $PSScriptRoot.StartsWith($dir + '\',[StringComparison]::OrdinalIgnoreCase)) {
             throw 'Run Install.ps1 from a separate extracted release folder, not an installed application/data folder.'
         }
@@ -169,12 +178,14 @@ try {
         & (Join-Path $PSScriptRoot 'Build.ps1')
     }
     $guiVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($guiPath).FileVersion
-    if ($guiVersion -ne '0.3.9.0') {
-        throw "Unexpected GUI file version ($guiVersion): $guiPath. Expected 0.3.9.0. Use the matching release archive or rebuild from its source."
+    if ($guiVersion -ne '0.4.0.0') {
+        throw "Unexpected GUI file version ($guiVersion): $guiPath. Expected 0.4.0.0. Use the matching release archive or rebuild from its source."
     }
     $stage = 'Secure directories'
     Write-Host '[2/6] Securing application directories...'
-    foreach ($dir in @($installDir,$stateDir)) { Initialize-SecureDirectory $dir }
+    foreach ($dir in @($installDir,$stateDir,$setupDir)) { Initialize-SecureDirectory $dir }
+    $knownSetup = @('Uninstall.ps1','unins000.exe','unins000.dat','unins000.msg')
+    Assert-KnownFiles $setupDir $knownSetup
     $stage = 'Pause scheduled tasks'
     Write-Host '[3/6] Pausing existing application tasks...'
     $tasks = @(Get-AppTasks)
@@ -245,9 +256,7 @@ try {
     $link.WorkingDirectory = $installDir
     $link.Description = 'WireGuard Domain Bypass'
     $link.Save()
-    $stage = 'Launch GUI'
-    Start-Process -FilePath (Join-Path $installDir 'WireGuardDomainBypass.exe')
-    Write-Host 'WireGuard Domain Bypass v0.3.9 installed successfully.' -ForegroundColor Green
+    Write-Host 'WireGuard Domain Bypass v0.4.0 installed successfully.' -ForegroundColor Green
     Write-Host "GUI: $(Join-Path $installDir 'WireGuardDomainBypass.exe')"
 } catch {
     if ($lock) { $lock.Dispose(); $lock = $null }

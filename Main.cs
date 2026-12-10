@@ -12,8 +12,8 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("WireGuard Domain Bypass")]
-[assembly: AssemblyVersion("0.3.9.0")]
-[assembly: AssemblyFileVersion("0.3.9.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
 
 namespace WireGuardDomainBypass {
   public class Settings { public bool Enabled {get;set;} public bool Startup {get;set;} public bool TrayStartup {get;set;} public bool Automatic {get;set;} public int Interval {get;set;} }
@@ -27,7 +27,7 @@ namespace WireGuardDomainBypass {
       Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
       try {
         string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WireGuard-Domain-Bypass");
-        if (!String.Equals(Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\'), expected, StringComparison.OrdinalIgnoreCase)) { MessageBox.Show("Run Install.ps1 first, then open the installed application.", "WireGuard Domain Bypass"); return; }
+        if (!String.Equals(Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\'), expected, StringComparison.OrdinalIgnoreCase)) { MessageBox.Show("Install WireGuard Domain Bypass using the setup program first.", "WireGuard Domain Bypass"); return; }
         bool startTray=args.Any(a=>String.Equals(a,"--tray",StringComparison.OrdinalIgnoreCase));
         if(startTray) {
           string config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"WireGuard-Domain-Bypass","settings.json");
@@ -87,12 +87,11 @@ namespace WireGuardDomainBypass {
     readonly Label tunnel = new Label(), network = new Label(), bypassStatus = new Label(), counts = new Label(), status = new Label(), last = new Label(), automationInfo = new Label();
     readonly Button add = new Button(), remove = new Button(), import = new Button(), export = new Button(), refresh = new Button(), view = new Button(), logs = new Button(), clear = new Button();
     readonly Timer timer = new Timer();
-    readonly ContextMenuStrip importMenu = new ContextMenuStrip(), uninstallMenu = new ContextMenuStrip(), trayMenu = new ContextMenuStrip();
-    readonly Button exitOptions = new Button(), uninstallOptions = new Button();
+    readonly ContextMenuStrip importMenu = new ContextMenuStrip(), trayMenu = new ContextMenuStrip();
+    readonly Button exitOptions = new Button();
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Icon trayActive, trayInactive;
     bool? trayIsActive;
-    bool uninstalling;
     DateTime next = DateTime.UtcNow;
     string lastRenderKey, operationError;
     readonly System.Threading.EventWaitHandle activation;
@@ -105,7 +104,7 @@ namespace WireGuardDomainBypass {
       if(!File.Exists(engine)) engine=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),@"System32\WindowsPowerShell\v1.0\powershell.exe");
       settings=Read<Settings>(config); if(settings==null || !new[]{1,5,10}.Contains(settings.Interval)) throw new InvalidDataException("Invalid settings.json");
       foreach(var raw in File.ReadAllLines(domains)) { string val=raw.Split('#')[0].Trim(); if(val.Length>0) entries.Add(Normalize(val)); }
-      Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); Text="WireGuard Domain Bypass  |  v0.3.9"; Font=new Font("Segoe UI",9F); StartPosition=FormStartPosition.CenterScreen;
+      Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); Text="WireGuard Domain Bypass  |  v0.4.0"; Font=new Font("Segoe UI",9F); StartPosition=FormStartPosition.CenterScreen;
       ClientSize=new Size(820,705); MinimumSize=new Size(810,685); AutoScaleMode=AutoScaleMode.Font; BackColor=Color.White;
       var panel=new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(18), ColumnCount=1, RowCount=9 };
       panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -124,11 +123,11 @@ namespace WireGuardDomainBypass {
       var timing=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false}; timing.Controls.Add(new Label{Text="Refresh interval",AutoSize=true,Margin=new Padding(0,8,6,0)}); interval.DropDownStyle=ComboBoxStyle.DropDownList; interval.Width=100; interval.Items.AddRange(new object[]{"1 minute","5 minutes","10 minutes"}); timing.Controls.Add(interval); opts.Controls.Add(timing,1,3);
       automationInfo.Dock=DockStyle.Fill; automationInfo.AutoEllipsis=true; automationInfo.ForeColor=Color.DimGray; opts.Controls.Add(automationInfo,1,0); opts.SetRowSpan(automationInfo,3); panel.Controls.Add(opts,0,5);
       var actionBar=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=new Padding(0)};
-      actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,238));
+      actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,120));
       var actions=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=new Padding(0)};
       Setup(refresh,"Refresh routes",125,actions); Setup(view,"View routes",115,actions); Setup(logs,"Open logs",100,actions); Setup(clear,"Clear routes",115,actions);
       var rightActions=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,FlowDirection=FlowDirection.RightToLeft,Margin=new Padding(0)};
-      Setup(uninstallOptions,"Uninstall \u25BE",100,rightActions); Setup(exitOptions,"To Tray",110,rightActions);
+      Setup(exitOptions,"To Tray",110,rightActions);
       actionBar.Controls.Add(actions,0,0); actionBar.Controls.Add(rightActions,1,0); panel.Controls.Add(actionBar,0,6);
       status.Dock=DockStyle.Fill; status.AutoEllipsis=true; status.TextAlign=ContentAlignment.MiddleLeft; panel.Controls.Add(status,0,7);
       last.Dock=DockStyle.Fill; last.ForeColor=Color.DimGray; last.TextAlign=ContentAlignment.MiddleLeft; panel.Controls.Add(last,0,8);
@@ -140,19 +139,16 @@ namespace WireGuardDomainBypass {
       import.Click+=(s,e)=>{if(!busy)importMenu.Show(import,new Point(0,import.Height));}; export.Click+=(s,e)=>Export();
       enabled.CheckedChanged+=async(s,e)=>await ChangeSettings(); startup.CheckedChanged+=async(s,e)=>await ChangeSettings(); trayStartup.CheckedChanged+=async(s,e)=>await ChangeSettings(); automatic.CheckedChanged+=async(s,e)=>await ChangeSettings(); interval.SelectedIndexChanged+=async(s,e)=>await ChangeSettings();
       refresh.Click+=async(s,e)=>await Run(false); view.Click+=(s,e)=>ViewRoutes(); logs.Click+=(s,e)=>OpenLogs(); clear.Click+=(s,e)=>{if(!busy && MessageBox.Show("Disable bypass and remove managed routes? Your list will be kept.",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) enabled.Checked=false;};
-      uninstallMenu.Items.Add("Exit and uninstall",null,(s,e)=>BeginUninstall(false));
-      uninstallMenu.Items.Add("Exit and uninstall (purge)",null,(s,e)=>BeginUninstall(true));
       exitOptions.Click+=(s,e)=>MinimizeToTray();
-      uninstallOptions.Click+=(s,e)=>{if(!busy&&!uninstalling)uninstallMenu.Show(uninstallOptions,new Point(0,uninstallOptions.Height));};
       tray.ContextMenuStrip=trayMenu;
       trayMenu.Items.Add("Open",null,(s,e)=>RestoreFromTray());
       var trayExit=trayMenu.Items.Add("Exit",null,(s,e)=>Close());
-      trayMenu.Opening+=(s,e)=>{trayExit.Enabled=!busy&&!uninstalling;};
+      trayMenu.Opening+=(s,e)=>{trayExit.Enabled=!busy;};
       tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)RestoreFromTray();};
       timer.Interval=2000; timer.Tick+=async(s,e)=>{if(activation.WaitOne(0))RestoreFromTray(); if(busy)return; if(settings.Enabled && settings.Automatic && !settings.Startup && DateTime.UtcNow>=next) await Run(false); else Render(false);};
       Shown+=async(s,e)=>{if(!launchedInTray){await Run(true); timer.Start();}else Render(true);};
       FormClosing+=(s,e)=>{if(busy){e.Cancel=true; MessageBox.Show("An operation is in progress. Close after it completes.");} else timer.Stop();};
-      FormClosed+=(s,e)=>{tray.Visible=false;tray.Dispose();trayActive.Dispose();trayInactive.Dispose();timer.Dispose();importMenu.Dispose();uninstallMenu.Dispose();trayMenu.Dispose();};
+      FormClosed+=(s,e)=>{tray.Visible=false;tray.Dispose();trayActive.Dispose();trayInactive.Dispose();timer.Dispose();importMenu.Dispose();trayMenu.Dispose();};
     }
     static Icon LoadTrayIcon(string name) {
       using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) {
@@ -176,32 +172,12 @@ namespace WireGuardDomainBypass {
       timer.Start();
     }
     void MinimizeToTray() {
-      if(busy||uninstalling)return;
+      if(busy)return;
       tray.Visible=true;
       Hide();
     }
     void RestoreFromTray() {
-      if(uninstalling)return;
       Show(); WindowState=FormWindowState.Normal; Activate(); tray.Visible=false;
-    }
-    void BeginUninstall(bool purge) {
-      if(busy||uninstalling)return;
-      string description=purge?
-        "Close the application, remove its scheduled tasks and managed routes, and permanently delete all saved domains, settings and logs? Export anything you want to keep first.":
-        "Close and uninstall the application, including its scheduled tasks and managed routes? Saved domains, settings and logs will be retained.";
-      if(MessageBox.Show(this,description+"\n\nWireGuard itself will not be removed or reconfigured.",purge?"Uninstall and purge":"Uninstall",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-      try {
-        string script=Path.Combine(root,"Uninstall.ps1");
-        if(!File.Exists(script))throw new FileNotFoundException("Uninstall script not found.",script);
-        int guiId; using(var current=Process.GetCurrentProcess())guiId=current.Id;
-        // Use the protected installed script, not a user-writable temporary script.
-        // The helper waits for this process to exit before touching installed files.
-        string command="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Windows.Forms; try { & '"+script.Replace("'","''")+"' -WaitForGuiProcessId "+guiId+(purge?" -Purge":"")+"; [void][System.Windows.Forms.MessageBox]::Show('Uninstall completed successfully.','WireGuard Domain Bypass'); exit 0 } catch { [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'Uninstall failed',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Error); exit 1 }";
-        string encoded=Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
-        var psi=new ProcessStartInfo(engine,"-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "+encoded){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)};
-        using(var helper=Process.Start(psi)){if(helper==null)throw new InvalidOperationException("Could not launch the uninstaller.");}
-        uninstalling=true; timer.Stop(); Close();
-      }catch(Exception ex){Error(ex);}
     }
     void Setup(Button b,string text,int width,Control parent) {b.Text=text;b.Width=width;b.Height=31;b.Margin=new Padding(0,3,5,0);parent.Controls.Add(b);}
     T Read<T>(string file) where T:class {if(!File.Exists(file))return null; return json.Deserialize<T>(File.ReadAllText(file));}
@@ -214,7 +190,7 @@ namespace WireGuardDomainBypass {
     }
     void SaveDomains() {Atomic(domains,"# WireGuard Domain Bypass\r\n# One domain or public IPv4 per line\r\n"+String.Join("\r\n",entries)+"\r\n");}
     void UpdateAutomationInfo() {
-      if(!settings.Enabled) automationInfo.Text="Bypass disabled.\nAutomatic updates paused.";
+      if(!settings.Enabled) automationInfo.Text="Bypass disabled.\nAutomatic route refresh paused.";
       else if(settings.Automatic) {
         string frequency=settings.Interval==1?"1 minute":settings.Interval+" minutes";
         automationInfo.Text="Refreshes every "+frequency+".\n"+(settings.Startup?"Continues with the app closed.":"Only while the app is running (including tray).");
@@ -226,7 +202,7 @@ namespace WireGuardDomainBypass {
     }
     void SyncControls() {syncing=true; enabled.Checked=settings.Enabled; startup.Checked=settings.Startup; trayStartup.Checked=settings.Startup&&settings.TrayStartup; automatic.Checked=settings.Automatic; interval.SelectedIndex=Array.IndexOf(new[]{1,5,10},settings.Interval); syncing=false; UpdateAutomationInfo();}
     void ShowStatus(string message) {status.Text=message; status.ForeColor=Color.FromArgb(35,91,75);}
-    void SetBusy(bool value) {busy=value;foreach(Control c in new Control[]{entry,add,remove,import,export,refresh,view,logs,clear,exitOptions,uninstallOptions,enabled,startup,trayStartup,automatic,interval})c.Enabled=!value; UpdateAutomationInfo();}
+    void SetBusy(bool value) {busy=value;foreach(Control c in new Control[]{entry,add,remove,import,export,refresh,view,logs,clear,exitOptions,enabled,startup,trayStartup,automatic,interval})c.Enabled=!value; UpdateAutomationInfo();}
     async Task ChangeSettings() {
       if(syncing||busy)return;
       var old=settings;

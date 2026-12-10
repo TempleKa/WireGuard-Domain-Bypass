@@ -1,0 +1,16 @@
+# Local builds
+*.exe
+*.pdb
+bin/
+obj/
+.vs/
+*.user
+# Runtime data / private lists (keep the shipped defaults tracked)
+state.json
+status.json
+activity.log*
+*.lock
+*.tmp
+*-backup.txt
+# Release archives
+*.zip
